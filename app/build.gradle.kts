@@ -1,24 +1,21 @@
-import org.jetbrains.kotlin.config.KotlinCompilerVersion
-
 plugins {
-    id("com.android.application")
-    id("kotlin-android")
-    id("kotlin-kapt")
-    id("kotlin-android-extensions")
-}
-
-androidExtensions {
-    isExperimental = true
+    alias(libs.plugins.android.application)
+    alias(libs.plugins.kotlin.parcelize)
+    alias(libs.plugins.ksp)
+    alias(libs.plugins.compose)
+    alias(libs.plugins.hilt)
 }
 
 android {
-    compileSdkVersion(28)
+    compileSdk {
+        version = release(37) { minorApiLevel = 2 }
+    }
     defaultConfig {
         applicationId = "com.bernaferrari.carouselgifviewer"
-        minSdkVersion(21)
-        targetSdkVersion(28)
-        versionCode = 2
-        versionName = "2.0"
+        minSdk = 24
+        targetSdk = 37
+        versionCode = 3
+        versionName = "3.0"
     }
     buildTypes {
         named("release") {
@@ -31,70 +28,90 @@ android {
             )
         }
     }
+
     compileOptions {
-        sourceCompatibility = JavaVersion.VERSION_1_8
-        targetCompatibility = JavaVersion.VERSION_1_8
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
     }
 
-    dataBinding.isEnabled = true
+    buildFeatures {
+        compose = true
+        buildConfig = true
+    }
+
+    namespace = "com.bernaferrari.carouselgifviewer"
 }
 
 dependencies {
+// Kotlin
+    implementation(libs.kotlin.stdlib)
+    implementation(libs.kotlinx.coroutines.core)
+    implementation(libs.kotlinx.coroutines.android)
 
-    // RX
-    implementation("io.reactivex.rxjava2:rxandroid:2.1.1")
-    implementation("io.reactivex.rxjava2:rxjava:2.2.6")
-    implementation("io.reactivex.rxjava2:rxkotlin:2.3.0")
-    implementation("com.jakewharton.rxrelay2:rxrelay:2.1.0")
+    // Android Core
+    implementation(libs.androidx.core.ktx)
+    implementation(libs.androidx.startup)
 
+    // Compose BOM - manages all compose library versions
+    implementation(platform(libs.androidx.compose.bom))
+    implementation(libs.androidx.compose.ui)
+    implementation(libs.androidx.compose.ui.graphics)
+    implementation(libs.androidx.compose.ui.tooling.preview)
+    implementation(libs.androidx.compose.material3)
+    implementation(libs.androidx.compose.material3.window.size)
+    implementation(libs.androidx.compose.material.icons.extended)
+    implementation(libs.androidx.activity.compose)
+    implementation(libs.androidx.lifecycle.viewmodel.compose)
+    implementation(libs.androidx.lifecycle.runtime.compose)
+    implementation(libs.androidx.navigation.compose)
 
-    // Glide
-    implementation("com.github.bumptech.glide:glide:4.9.0")
+    // Coil for image loading
+    implementation(libs.coil.compose)
+    implementation(libs.coil.core)
+    implementation(libs.coil.gif)
 
-    // RecyclerView
-    implementation("com.yarolegovich:discrete-scrollview:1.4.9")
+    // Hilt for Dependency Injection
+    implementation(libs.hilt.android)
+    ksp(libs.hilt.android.compiler)
+    implementation(libs.hilt.navigation.compose)
+    implementation(libs.hilt.work)
 
-    val epoxy = "3.2.0"
-    implementation("com.airbnb.android:mvrx:0.7.2")
-    implementation("com.airbnb.android:epoxy:$epoxy")
-    implementation("com.airbnb.android:epoxy-databinding:$epoxy")
-    kapt("com.airbnb.android:epoxy-processor:$epoxy")
+    // Room Database
+    ksp(libs.androidx.room.compiler)
+    implementation(libs.androidx.room.runtime)
+    implementation(libs.androidx.room.ktx)
+    implementation(libs.androidx.room.paging)
 
+    // Paging
+    implementation(libs.androidx.paging.runtime.ktx)
+    implementation(libs.androidx.paging.compose)
 
-    // Google
-    implementation("androidx.constraintlayout:constraintlayout:1.1.3")
-    implementation("androidx.recyclerview:recyclerview:1.0.0")
-    implementation("androidx.appcompat:appcompat:1.0.2")
-    implementation("androidx.browser:browser:1.0.0")
-    implementation("com.google.android.material:material:1.0.0")
+    // DataStore for Preferences
+    implementation(libs.androidx.datastore.preferences)
 
-    implementation("androidx.core:core-ktx:1.0.1")
-    implementation("androidx.lifecycle:lifecycle-extensions:2.0.0")
+    // Work Manager
+    implementation(libs.androidx.work.runtime.ktx)
 
+    // UI Utils
+    implementation(libs.androidx.palette.ktx)
 
-    val navVersion = "1.0.0-beta02"
-    implementation("android.arch.navigation:navigation-fragment-ktx:$navVersion")
-    implementation("android.arch.navigation:navigation-ui-ktx:$navVersion")
-    implementation("com.afollestad.material-dialogs:core:2.0.0")
+    // Media3 for ExoPlayer
+    implementation(libs.media3.exoplayer)
+    implementation(libs.media3.exoplayer.okhttp)
+    implementation(libs.media3.ui)
 
+    // Browser support
+    implementation(libs.androidx.browser)
 
     // Logging
-    implementation("com.orhanobut:logger:2.2.0")
+    implementation(libs.logger)
 
+    // Debugging
+    debugImplementation(libs.androidx.compose.ui.tooling)
+    debugImplementation(libs.leakcanary)
 
-    // UI
-    implementation("me.zhanghai.android.materialprogressbar:library:1.6.1")
-
-
-    // Player
-    implementation("com.devbrackets.android:exomedia:4.3.0")
-    implementation("com.google.android.exoplayer:extension-okhttp:2.9.5")
-
-
-    // Internal
-    implementation("com.squareup.okhttp3:okhttp:3.13.1")
-    implementation("androidx.multidex:multidex:2.0.1")
-    implementation(kotlin("stdlib", KotlinCompilerVersion.VERSION))
-
-    testImplementation("junit:junit:4.12")
+    // Testing
+    testImplementation(libs.junit)
+    androidTestImplementation(platform(libs.androidx.compose.bom))
+    androidTestImplementation(libs.androidx.compose.ui.test.junit4)
 }

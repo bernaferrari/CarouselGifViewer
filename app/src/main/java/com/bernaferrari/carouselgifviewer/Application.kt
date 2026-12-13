@@ -1,23 +1,39 @@
 package com.bernaferrari.carouselgifviewer
 
-import androidx.multidex.MultiDexApplication
-import com.devbrackets.android.exomedia.ExoMedia
-import com.google.android.exoplayer2.ext.okhttp.OkHttpDataSourceFactory
-import com.google.android.exoplayer2.upstream.DataSource
-import com.google.android.exoplayer2.upstream.TransferListener
-import com.google.android.exoplayer2.upstream.cache.CacheDataSource
-import com.google.android.exoplayer2.upstream.cache.CacheDataSourceFactory
-import com.google.android.exoplayer2.upstream.cache.LeastRecentlyUsedCacheEvictor
-import com.google.android.exoplayer2.upstream.cache.SimpleCache
+import android.app.Application
+import androidx.media3.common.util.UnstableApi
+import androidx.media3.database.StandaloneDatabaseProvider
+import androidx.media3.datasource.cache.Cache
+import androidx.media3.datasource.cache.LeastRecentlyUsedCacheEvictor
+import androidx.media3.datasource.cache.SimpleCache
+import com.bernaferrari.carouselgifviewer.ui.components.VideoPlayerPool
 import com.orhanobut.logger.AndroidLogAdapter
 import com.orhanobut.logger.Logger
-import okhttp3.OkHttpClient
+import dagger.hilt.android.HiltAndroidApp
 import java.io.File
 
 /**
- * Application class, responsible for initiating Logger and ExoMedia's cache
+ * Application class with Hilt dependency injection and Media3 cache configuration
  */
-class Application : MultiDexApplication() {
+@UnstableApi
+@HiltAndroidApp
+class CarouselGifViewerApplication : Application() {
+    
+    companion object {
+        @Volatile
+        private var cacheInstance: Cache? = null
+        
+        fun getCache(context: Application): Cache {
+            return cacheInstance ?: synchronized(this) {
+                cacheInstance ?: SimpleCache(
+                    File(context.cacheDir, "Media3Cache"),
+                    LeastRecentlyUsedCacheEvictor(50 * 1024 * 1024L), // 50MB cache
+                    StandaloneDatabaseProvider(context)
+                ).also { cacheInstance = it }
+            }
+        }
+    }
+    
     override fun onCreate() {
         super.onCreate()
 
@@ -27,40 +43,18 @@ class Application : MultiDexApplication() {
             }
         })
 
-        configureExoMedia()
+        // Initialize cache early
+        getCache(this)
     }
 
-    private fun configureExoMedia() {
-        // Registers the media sources to use the OkHttp client instead of the standard Apache one
-        // Note: the OkHttpDataSourceFactory can be found in the ExoPlayer extension library `extension-okhttp`
-
-        ExoMedia.setDataSourceFactoryProvider(object : ExoMedia.DataSourceFactoryProvider {
-            private var instance: CacheDataSourceFactory? = null
-
-            override fun provide(
-                userAgent: String,
-                listener: TransferListener?
-            ): DataSource.Factory {
-                if (instance == null) {
-                    // Updates the network data source to use the OKHttp implementation
-                    val upstreamFactory =
-                        OkHttpDataSourceFactory(OkHttpClient(), userAgent, listener)
-
-                    // Adds a cache around the upstreamFactory
-                    val cache = SimpleCache(
-                        File(cacheDir, "ExoMediaCache"),
-                        LeastRecentlyUsedCacheEvictor((50 * 1024 * 1024).toLong())
-                    )
-                    instance = CacheDataSourceFactory(
-                        cache,
-                        upstreamFactory,
-                        CacheDataSource.FLAG_IGNORE_CACHE_ON_ERROR
-                    )
-                }
-
-                return instance
-                        ?: throw NullPointerException("Expression 'instance' must not be null")
-            }
-        })
+    override fun onTerminate() {
+        super.onTerminate()
+        cacheInstance?.release()
+        // Clean up player pool
+        try {
+            VideoPlayerPool.getInstance(this).release()
+        } catch (e: Exception) {
+            // Pool might not be initialized
+        }
     }
 }

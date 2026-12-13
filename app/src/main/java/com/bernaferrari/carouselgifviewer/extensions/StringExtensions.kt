@@ -1,8 +1,9 @@
 package com.bernaferrari.carouselgifviewer.extensions
 
 import java.text.Normalizer
+import java.util.Locale
 
-internal fun String.normalizeString() =
+fun String.normalizeString() =
     Normalizer.normalize(this, Normalizer.Form.NFD)
-        .toLowerCase()
+        .lowercase(Locale.getDefault())
         .replace("\\p{InCombiningDiacriticalMarks}+".toRegex(), "")
